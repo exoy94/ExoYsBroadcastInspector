@@ -1,28 +1,19 @@
-
-
 --- naming convention 
 
 -- trueIdx: index in the actual data tables 
 -- rawIdx: expected index from a normal table, e.g. 1 is latest  
 
-
-
-
 local FIFOTable = {
     ["oldestIdx"] = 1, 
     ["latestIdx"] = 0, 
     ["idxLimit"] = 100, 
-    ["numEntries"] = 0,  
+    ["numSamples"] = 0,  
     ["trackTime"] = false,   
 }
-
-
-
 
 local function NextIdx( idx, limit )
     return idx == limit and 1 or idx + 1
 end
-
 
 
 function FIFOTable:New( limit, trackTime )
@@ -41,10 +32,10 @@ end
 
 function FIFOTable:AddSample( sample )
     --update number of entries in table, cant exceed limit
-    self.numEntries = zo_max(self.numEntries +1, self.idxLimit)
+    self.numSamples = zo_max(self.numSamples +1, self.idxLimit)
 
     -- advance index of oldest entry
-    if self.numEntries == self.idxLimit then 
+    if self.numSamples == self.idxLimit then 
         self.oldestIdx = NextIdx( self.oldestIdx, self.idxLimit )
     end 
 
@@ -60,7 +51,6 @@ function FIFOTable:AddSample( sample )
 end
 
 
-
 function FIFOTable:GetTrueIndex( idx )  
     local trueIdx = self.latestIdx 
     for i = 2,idx do -- starts at 2, because idx=1 is already the latestIdx 
@@ -68,7 +58,6 @@ function FIFOTable:GetTrueIndex( idx )
     end
     return trueIdx 
 end
-
 
 
 function FIFOTable:ReadSample( startIdx, endIdx ) 
@@ -94,23 +83,26 @@ function FIFOTable:ReadSample( startIdx, endIdx )
 end
 
 
-
-
-
-
-
 function FIFOTable:ChangeLimit( newLimit ) 
+    -- save the tables so that rawIdx is equal to trueIdx
     local self.sample, self.time = self:ReadSample( 1, -1 ) 
     
-    -- limit is increased
-    -- table is already sorted and i just need to increase the limit 
+    if newLimit < self.idxLimit then 
+        if self.numSamples <= self.newLimit then 
+            for i = newLimit + 1, self.idxLimit do 
+                self.sample[i] = nil 
+                self.time[i] = nil 
+            end 
+            self.numSamples = newLimit
+        end 
+        -- i dont need to do anything, if i have less samples than the new limit 
+    end 
+    -- i dont need to do anything, if the limit is increased 
+    self.idxLimit = newLimit 
+end
 
 
-    -- limit is decreased 
-    -- table is already sorted and i just need to cut the to old entries 
-
-
-
-
+function FIFOTable:GetTimeIndex( time, mode ) 
+    ---todo
 
 end
