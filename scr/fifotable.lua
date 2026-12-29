@@ -9,12 +9,16 @@ local FIFOTable = {
     ["idxLimit"] = 100, 
     ["numSamples"] = 0,  
     ["trackTime"] = false,   
+    ["timeOfLatest"] = 0, 
 }
 
 local function NextIdx( idx, limit )
     return idx == limit and 1 or idx + 1
 end
 
+local function PreviousIdx( idx, limit ) 
+    return idx == 1 and limit or idx - 1
+end
 
 function FIFOTable:New( limit, trackTime )
     
@@ -45,7 +49,14 @@ function FIFOTable:AddSample( sample )
     -- add data (sample and time) 
     self.sample[ self.latestIdx ] = sample 
     if self.trackTime then 
-        self.time[ self.latestIdx ] = GetGameTimeMilliseconds()  
+        local gameTime = GetGameTimeMilliseconds() 
+        if self.numSamples == 1 then 
+            self.time[ self.latestIdx ] = 0 
+        else 
+            self.time[ self.latestIdx ] =  gameTime - self.timeOfLatest -- time step in ms between latest sample and the one before
+            
+        end
+        self.timeOfLatest = gameTime
     end
 
 end
@@ -101,8 +112,3 @@ function FIFOTable:ChangeLimit( newLimit )
     self.idxLimit = newLimit 
 end
 
-
-function FIFOTable:GetTimeIndex( time, mode ) 
-    ---todo
-
-end
